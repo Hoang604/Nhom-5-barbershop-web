@@ -33,7 +33,6 @@ CREATE TABLE IF NOT EXISTS shop_config (
     open_time TIME NOT NULL,
     close_time TIME NOT NULL,
     work_days SET('MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN') NOT NULL,
-    cancel_cutoff_minutes INT UNSIGNED NOT NULL DEFAULT 120,
     min_advance_booking_minutes INT UNSIGNED NOT NULL DEFAULT 30,
     max_advance_booking_days SMALLINT UNSIGNED NOT NULL DEFAULT 30,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -97,7 +96,7 @@ CREATE TABLE IF NOT EXISTS bookings (
     booking_code VARCHAR(32) NOT NULL,
     barber_id BIGINT UNSIGNED NOT NULL,
     barber_role ENUM('ADMIN', 'BARBER', 'CUSTOMER') NOT NULL DEFAULT 'BARBER',
-    -- NULL when booked by a Guest and not yet linked to a registered account
+    -- NULL when booked by a Guest
     customer_id BIGINT UNSIGNED NULL,
     customer_name VARCHAR(100) NOT NULL,
     customer_phone_number VARCHAR(15) NOT NULL,
@@ -107,7 +106,7 @@ CREATE TABLE IF NOT EXISTS bookings (
     service_name VARCHAR(100) NOT NULL,
     service_price BIGINT UNSIGNED NOT NULL,
     duration_minutes SMALLINT UNSIGNED NOT NULL,
-    status ENUM('CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'NO_SHOW', 'CANCELLED') NOT NULL DEFAULT 'CONFIRMED',
+    status ENUM('CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'NO_SHOW') NOT NULL DEFAULT 'CONFIRMED',
     start_time DATETIME NOT NULL,
     end_time DATETIME
         GENERATED ALWAYS AS (DATE_ADD(start_time, INTERVAL duration_minutes MINUTE)) STORED NOT NULL,

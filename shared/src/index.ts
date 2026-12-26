@@ -6,5 +6,4 @@ export * from "./booking-rules.js";
 export * from "./auth.js";
 export * from "./shop.js";
 export * from "./catalog.js";
-export * from "./schedule.js";
 export * from "./booking.js";

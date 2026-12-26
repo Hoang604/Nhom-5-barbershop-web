@@ -60,32 +60,11 @@ export const createBookingBodySchema = z.object({
 });
 export type CreateBookingBody = z.infer<typeof createBookingBodySchema>;
 
-export const guestVerificationBodySchema = z.object({
+export const guestLookupBodySchema = z.object({
   bookingCode: bookingCodeSchema,
   phoneNumber: phoneNumberSchema,
 });
-export type GuestVerificationBody = z.infer<typeof guestVerificationBodySchema>;
-
-export const guestLookupBodySchema = guestVerificationBodySchema;
-export type GuestLookupBody = GuestVerificationBody;
-
-export const guestCancelBodySchema = guestVerificationBodySchema;
-export type GuestCancelBody = GuestVerificationBody;
-
-export const linkGuestBookingBodySchema = guestVerificationBodySchema;
-export type LinkGuestBookingBody = GuestVerificationBody;
-
-export const guestRescheduleBodySchema = guestVerificationBodySchema.extend({
-  barberId: positiveIntIdSchema,
-  startTime: isoDateTimeSchema,
-});
-export type GuestRescheduleBody = z.infer<typeof guestRescheduleBodySchema>;
-
-export const customerRescheduleBodySchema = z.object({
-  barberId: positiveIntIdSchema,
-  startTime: isoDateTimeSchema,
-});
-export type CustomerRescheduleBody = z.infer<typeof customerRescheduleBodySchema>;
+export type GuestLookupBody = z.infer<typeof guestLookupBodySchema>;
 
 export const listCustomerBookingsQuerySchema = z.object({
   status: bookingStatusSchema.optional(),
@@ -121,13 +100,6 @@ export const listAdminBookingsQuerySchema = z.object({
 });
 export type ListAdminBookingsQuery = z.infer<typeof listAdminBookingsQuerySchema>;
 
-export const adminUpdateBookingStatusBodySchema = z.object({
-  status: bookingStatusSchema,
-});
-export type AdminUpdateBookingStatusBody = z.infer<
-  typeof adminUpdateBookingStatusBodySchema
->;
-
 export const bookingResponseSchema = z.object({
   id: positiveIntIdSchema,
   bookingCode: z.string(),
@@ -144,8 +116,6 @@ export const bookingResponseSchema = z.object({
   status: bookingStatusSchema,
   startTime: isoDateTimeSchema,
   endTime: isoDateTimeSchema,
-  canCancel: z.boolean().optional(),
-  canReschedule: z.boolean().optional(),
 });
 export type BookingResponse = z.infer<typeof bookingResponseSchema>;
 

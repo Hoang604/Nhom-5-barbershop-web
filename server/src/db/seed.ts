@@ -91,9 +91,9 @@ export async function seedDatabase(): Promise<void> {
     await conn.execute(
       `INSERT INTO shop_config (
          id, open_time, close_time, work_days,
-         cancel_cutoff_minutes, min_advance_booking_minutes, max_advance_booking_days
+         min_advance_booking_minutes, max_advance_booking_days
        )
-       VALUES (1, '08:30:00', '20:30:00', 'MON,TUE,WED,THU,FRI,SAT,SUN', 120, 30, 30)
+       VALUES (1, '08:30:00', '20:30:00', 'MON,TUE,WED,THU,FRI,SAT,SUN', 30, 30)
        ON DUPLICATE KEY UPDATE id = id`,
     );
 

@@ -2,8 +2,6 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   barberUpdateBookingStatusBodySchema,
-  canCustomerModifyBooking,
-  createTimeOffBodySchema,
   dateStringSchema,
   durationMinutesSchema,
   evaluateBookingStatusTransition,
@@ -52,51 +50,14 @@ describe("@barbershop/shared schemas and pure rules", () => {
     }
   });
 
-  it("validates discriminated full-day and partial-day time-off payloads", () => {
-    assert.equal(
-      createTimeOffBodySchema.safeParse({
-        isFullDay: true,
-        startDate: "2026-12-20",
-        endDate: "2026-12-21",
-      }).success,
-      true,
-    );
-    assert.equal(
-      createTimeOffBodySchema.safeParse({
-        isFullDay: true,
-        startDate: "2026-12-22",
-        endDate: "2026-12-21",
-      }).success,
-      false,
-    );
-    assert.equal(
-      createTimeOffBodySchema.safeParse({
-        isFullDay: false,
-        date: "2026-12-20",
-        startTime: "09:00",
-        endTime: "12:00",
-      }).success,
-      true,
-    );
-    assert.equal(
-      createTimeOffBodySchema.safeParse({
-        isFullDay: false,
-        date: "2026-12-20",
-        startTime: "12:00",
-        endTime: "12:00",
-      }).success,
-      false,
-    );
-  });
-
-  it("prevents barbers from submitting CANCELLED status via schema", () => {
+  it("only allows barber target statuses via schema", () => {
     assert.equal(
       barberUpdateBookingStatusBodySchema.safeParse({ status: "IN_PROGRESS" })
         .success,
       true,
     );
     assert.equal(
-      barberUpdateBookingStatusBodySchema.safeParse({ status: "CANCELLED" })
+      barberUpdateBookingStatusBodySchema.safeParse({ status: "CONFIRMED" })
         .success,
       false,
     );
@@ -128,11 +89,10 @@ describe("@barbershop/shared schemas and pure rules", () => {
     assert.equal(intervalsOverlap(1000, 2000, 1999, 3000), true);
   });
 
-  it("enforces booking state machine and customer cutoff rules", () => {
+  it("enforces booking state machine for barbers", () => {
     assert.equal(isActiveBookingStatus("CONFIRMED"), true);
     assert.equal(isActiveBookingStatus("IN_PROGRESS"), true);
     assert.equal(isActiveBookingStatus("COMPLETED"), false);
-    assert.equal(isActiveBookingStatus("CANCELLED"), false);
 
     const startTimeMs = Date.parse("2026-12-20T10:00:00+07:00");
     const beforeStartMs = Date.parse("2026-12-20T09:59:00+07:00");
@@ -140,18 +100,6 @@ describe("@barbershop/shared schemas and pure rules", () => {
 
     assert.deepEqual(
       evaluateBookingStatusTransition({
-        actorRole: "BARBER",
-        currentStatus: "CONFIRMED",
-        targetStatus: "CANCELLED",
-        startTimeMs,
-        nowMs: atStartMs,
-      }),
-      { allowed: false, code: "FORBIDDEN_STATUS_TRANSITION" },
-    );
-
-    assert.deepEqual(
-      evaluateBookingStatusTransition({
-        actorRole: "BARBER",
         currentStatus: "CONFIRMED",
         targetStatus: "IN_PROGRESS",
         startTimeMs,
@@ -162,7 +110,6 @@ describe("@barbershop/shared schemas and pure rules", () => {
 
     assert.deepEqual(
       getAllowedNextStatuses({
-        actorRole: "BARBER",
         currentStatus: "CONFIRMED",
         startTimeMs,
         nowMs: atStartMs,
@@ -172,53 +119,11 @@ describe("@barbershop/shared schemas and pure rules", () => {
 
     assert.deepEqual(
       getAllowedNextStatuses({
-        actorRole: "ADMIN",
-        currentStatus: "CONFIRMED",
-        startTimeMs,
-        nowMs: beforeStartMs,
-      }),
-      ["IN_PROGRESS", "COMPLETED", "NO_SHOW", "CANCELLED"],
-    );
-
-    assert.deepEqual(
-      getAllowedNextStatuses({
-        actorRole: "ADMIN",
         currentStatus: "COMPLETED",
         startTimeMs,
         nowMs: atStartMs,
       }),
       [],
-    );
-
-    // Cutoff is 120 minutes before 10:00 -> 08:00 inclusive
-    const exactCutoffMs = Date.parse("2026-12-20T08:00:00+07:00");
-    const pastCutoffMs = Date.parse("2026-12-20T08:00:01+07:00");
-    assert.equal(
-      canCustomerModifyBooking({
-        status: "CONFIRMED",
-        startTimeMs,
-        nowMs: exactCutoffMs,
-        cancelCutoffMinutes: 120,
-      }),
-      true,
-    );
-    assert.equal(
-      canCustomerModifyBooking({
-        status: "CONFIRMED",
-        startTimeMs,
-        nowMs: pastCutoffMs,
-        cancelCutoffMinutes: 120,
-      }),
-      false,
-    );
-    assert.equal(
-      canCustomerModifyBooking({
-        status: "IN_PROGRESS",
-        startTimeMs,
-        nowMs: exactCutoffMs,
-        cancelCutoffMinutes: 120,
-      }),
-      false,
     );
   });
 });

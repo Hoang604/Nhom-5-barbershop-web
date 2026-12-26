@@ -1,6 +1,8 @@
 # 03. Thiết kế Cơ sở Dữ liệu (Database Design — MySQL 8.4)
 
-Tài liệu này mô tả thiết kế mức quan niệm/logic (ERD), lược đồ vật lý (Physical Schema), từ điển dữ liệu (Data Dictionary) và cơ chế đảm bảo toàn vẹn đồng thời cho **Barbershop Web**, đối chiếu trực tiếp với nguồn migration thực tế tại [001_initial_schema.sql](../server/db/migrations/001_initial_schema.sql) và trình chạy migration tại [migrate.ts](../server/src/db/migrate.ts).
+Tài liệu này mô tả thiết kế mức quan niệm/logic (ERD), lược đồ vật lý (Physical Schema), từ điển dữ liệu (Data Dictionary) và cơ chế đảm bảo toàn vẹn đồng thời cho **Barbershop Web**, đối chiếu trực tiếp với nguồn migration thực tế tại [001_initial_schema.sql](../server/db/migrations/001_initial_schema.sql) và [002_sessions.sql](../server/db/migrations/002_sessions.sql).
+
+> **Ghi chú**: Các bảng `shop_config`, `shop_holidays`, `barber_weekly_schedules`, `barber_time_offs` được seed cố định; hệ thống đọc các bảng này để tính lưới khung giờ. Tài khoản `ADMIN` cũng được seed sẵn.
 
 ---
 
@@ -46,7 +48,6 @@ erDiagram
         TIME open_time
         TIME close_time
         SET work_days
-        INT cancel_cutoff_minutes
         INT min_advance_booking_minutes
         SMALLINT max_advance_booking_days
         TIMESTAMP updated_at
@@ -108,7 +109,7 @@ erDiagram
     services ||--o{ bookings : "booked_for"
 ```
 
-> **Ghi chú về `shop_config` và `shop_holidays`**: Do hệ thống áp dụng mô hình 1 cơ sở duy nhất (**Single shop**), hai bảng này mang tính cấu hình toàn cục nên không cần khóa ngoại sang bảng `shops`.
+> **Ghi chú về `shop_config` và `shop_holidays`**: Do hệ thống áp dụng mô hình 1 cơ sở duy nhất (**Single shop**), hai bảng này mang tính cấu hình toàn cục nên không cần khóa ngoại sang bảng `shops`. Chúng được seed cố định và chỉ đọc bởi `GET /shop/info` và `BarberAvailabilityPolicy`.
 
 ---
 
@@ -162,7 +163,6 @@ Bảng cấu hình đơn (singleton) cho tiệm duy nhất.
 | `open_time` | `TIME` | `NOT NULL` | — | Giờ mở cửa hằng ngày |
 | `close_time` | `TIME` | `NOT NULL`, `CHECK (close_time > open_time)` | — | Giờ đóng cửa hằng ngày |
 | `work_days` | `SET('MON','TUE','WED','THU','FRI','SAT','SUN')` | `NOT NULL` | — | Tập các thứ trong tuần quán mở cửa |
-| `cancel_cutoff_minutes` | `INT UNSIGNED` | `NOT NULL` | `120` | Ngưỡng tối thiểu (phút) trước giờ hẹn cho phép khách tự hủy/đổi |
 | `min_advance_booking_minutes` | `INT UNSIGNED` | `NOT NULL` | `30` | Thời gian đặt trước tối thiểu (phút) tính từ hiện tại |
 | `max_advance_booking_days` | `SMALLINT UNSIGNED` | `NOT NULL`, `CHECK (> 0)` | `30` | Cửa sổ đặt lịch tối đa (ngày) tính từ hôm nay |
 | `updated_at` | `TIMESTAMP` | `NOT NULL` | `CURRENT_TIMESTAMP ON UPDATE` | Thời điểm cập nhật cấu hình |
@@ -183,7 +183,7 @@ Danh sách ngày nghỉ lễ / ngày đóng cửa đột xuất.
 ---
 
 ### 3.5. Bảng `barber_weekly_schedules`
-Lịch làm việc cố định định kỳ theo 7 thứ trong tuần do từng thợ thiết lập 1 lần duy nhất (mỗi thợ tối đa 7 dòng cho `MON`..`SUN`).
+Lịch làm việc cố định định kỳ theo 7 thứ trong tuần (mỗi thợ tối đa 7 dòng cho `MON`..`SUN`).
 
 | Cột | Kiểu MySQL | Ràng buộc | Mặc định | Mô tả |
 | :--- | :--- | :--- | :--- | :--- |
@@ -204,7 +204,7 @@ Lịch làm việc cố định định kỳ theo 7 thứ trong tuần do từng
 ---
 
 ### 3.6. Bảng `barber_time_offs`
-Lịch nghỉ ngoại lệ do thợ tự đăng ký (hỗ trợ cả nghỉ nguyên ngày đơn/nhiều ngày lẫn nghỉ theo khung giờ trong ngày).
+Lịch nghỉ ngoại lệ dạng seed (hỗ trợ cả nghỉ nguyên ngày lẫn theo khung giờ).
 
 | Cột | Kiểu MySQL | Ràng buộc | Mặc định | Mô tả |
 | :--- | :--- | :--- | :--- | :--- |
@@ -220,7 +220,7 @@ Lịch nghỉ ngoại lệ do thợ tự đăng ký (hỗ trợ cả nghỉ nguy
 
 - **Khóa ngoại & Chỉ mục**:
   - `fk_barber_time_offs_barber`: `FOREIGN KEY (barber_id, barber_role) REFERENCES users(id, role) ON DELETE RESTRICT ON UPDATE RESTRICT`.
-  - `KEY idx_barber_time_offs_barber_time (barber_id, start_time, end_time)` — tối ưu trừ khoảng nghỉ khi tính lưới giờ và kiểm tra chồng lấn lịch nghỉ.
+  - `KEY idx_barber_time_offs_barber_time (barber_id, start_time, end_time)` — tối ưu đọc khoảng nghỉ seed khi tính lưới giờ.
 
 ---
 
@@ -233,7 +233,7 @@ Lưu trữ toàn bộ lịch hẹn trực tuyến của cả Guest và Customer,
 | `booking_code` | `VARCHAR(32)` | `NOT NULL`, `UNIQUE` (`uq_bookings_code`) | — | Mã đặt lịch công khai dùng cho tra cứu/xác thực Guest |
 | `barber_id` | `BIGINT UNSIGNED` | `NOT NULL`, `FK` | — | Mã thợ phụ trách (`users.id`) |
 | `barber_role` | `ENUM('ADMIN','BARBER','CUSTOMER')` | `NOT NULL`, `CHECK (= 'BARBER')`, `FK` | `'BARBER'` | Ép cứng thợ phải có `role = 'BARBER'` |
-| `customer_id` | `BIGINT UNSIGNED` | `NULL`, `FK -> users(id)` | `NULL` | Mã tài khoản khách; `NULL` khi là Guest chưa liên kết tài khoản |
+| `customer_id` | `BIGINT UNSIGNED` | `NULL`, `FK -> users(id)` | `NULL` | Mã tài khoản khách; `NULL` khi là Guest |
 | `customer_name` | `VARCHAR(100)` | `NOT NULL` | — | Tên khách tại thời điểm đặt |
 | `customer_phone_number` | `VARCHAR(15)` | `NOT NULL` | — | SĐT liên hệ dùng xác thực Guest và kiểm tra tự trùng lịch |
 | `note` | `VARCHAR(255)` | `NULL` | `NULL` | Ghi chú tùy chọn của khách gửi cho thợ (`NULL` khi khách không nhập) |
@@ -241,7 +241,7 @@ Lưu trữ toàn bộ lịch hẹn trực tuyến của cả Guest và Customer,
 | `service_name` | `VARCHAR(100)` | `NOT NULL` | — | **Snapshot** tên gói tại thời điểm đặt (`BR-05`) |
 | `service_price` | `BIGINT UNSIGNED` | `NOT NULL` | — | **Snapshot** giá gói (VND) tại thời điểm đặt (`BR-05`) |
 | `duration_minutes` | `SMALLINT UNSIGNED` | `NOT NULL`, `CHECK (> 0)` | — | **Snapshot** thời lượng (phút) tại thời điểm đặt (`BR-05`) |
-| `status` | `ENUM('CONFIRMED','IN_PROGRESS','COMPLETED','NO_SHOW','CANCELLED')` | `NOT NULL` | `'CONFIRMED'` | Trạng thái vòng đời lịch hẹn (`BR-07`) |
+| `status` | `ENUM('CONFIRMED','IN_PROGRESS','COMPLETED','NO_SHOW')` | `NOT NULL` | `'CONFIRMED'` | Trạng thái vòng đời lịch hẹn (`BR-06`) |
 | `start_time` | `DATETIME` | `NOT NULL` | — | Thời điểm bắt đầu lịch hẹn |
 | `end_time` | `DATETIME` | `GENERATED ALWAYS AS (DATE_ADD(start_time, INTERVAL duration_minutes MINUTE)) STORED NOT NULL` | *(tự tính)* | Thời điểm kết thúc lịch hẹn được MySQL tính và lưu sẵn để đánh chỉ mục overlap |
 | `created_at` | `TIMESTAMP` | `NOT NULL` | `CURRENT_TIMESTAMP` | Thời điểm tạo lịch |
@@ -250,9 +250,9 @@ Lưu trữ toàn bộ lịch hẹn trực tuyến của cả Guest và Customer,
 - **Khóa ngoại (`ON DELETE RESTRICT`)**: Ngăn xóa cứng thợ, khách hoặc gói dịch vụ đã có lịch sử đặt lịch.
 - **Chỉ mục tối ưu truy vấn**:
   - `uq_bookings_code (booking_code)` — tra cứu theo mã đặt lịch.
-  - `idx_bookings_barber_status_time (barber_id, status, start_time, end_time)` — tính lưới Trống/Bận, kiểm tra chống double-booking và kiểm tra xung đột khi sửa lịch cố định / đăng ký nghỉ.
-  - `idx_bookings_phone_status_time (customer_phone_number, status, start_time, end_time)` — kiểm tra tự trùng lịch của cùng 1 khách theo SĐT (`BR-08`).
-  - `idx_bookings_customer_status_time (customer_id, status, start_time, end_time)` — truy vấn lịch sử của Customer và kiểm tra tự trùng lịch theo tài khoản (`BR-08`).
+  - `idx_bookings_barber_status_time (barber_id, status, start_time, end_time)` — tính lưới Trống/Bận và kiểm tra chống double-booking.
+  - `idx_bookings_phone_status_time (customer_phone_number, status, start_time, end_time)` — kiểm tra tự trùng lịch của cùng 1 khách theo SĐT (`BR-07`).
+  - `idx_bookings_customer_status_time (customer_id, status, start_time, end_time)` — truy vấn lịch sử của Customer và kiểm tra tự trùng lịch theo tài khoản (`BR-07`).
 
 ---
 
@@ -269,8 +269,8 @@ Do [server/src/db/migrate.ts](../server/src/db/migrate.ts#L69-L74) tự tạo đ
 ## 4. Chiến lược đảm bảo toàn vẹn & đồng thời
 
 1. **Ép bất biến vai trò ở mức CSDL**: Nhờ cặp `UNIQUE KEY uq_users_id_role (id, role)` kết hợp `CHECK (barber_role = 'BARBER')` và khóa ngoại tổng hợp `(barber_id, barber_role) -> users(id, role)`, ngay cả khi code tầng ứng dụng có lỗi, MySQL vẫn từ chối gán tài khoản `CUSTOMER` hoặc `ADMIN` làm thợ trong `barber_weekly_schedules`, `barber_time_offs` hoặc `bookings`.
-2. **Quy ước khoảng nửa mở `[start_time, end_time)` & cột sinh `end_time` dạng `STORED`**: Nghỉ nguyên ngày lưu từ `start_date 00:00:00` đến `(end_date + 1 ngày) 00:00:00`, thống nhất hoàn toàn với nghỉ theo khung giờ và `bookings.end_time` (`GENERATED ALWAYS AS ... STORED`), giúp mọi truy vấn giao cắt (`existing.start_time < new_end AND existing.end_time > new_start`) không gặp lỗi lệch 1 giây và tận dụng triệt để chỉ mục.
+2. **Quy ước khoảng nửa mở `[start_time, end_time)` & cột sinh `end_time` dạng `STORED`**: Nghỉ nguyên ngày lưu từ `start_date 00:00:00` đến `(end_date + 1 ngày) 00:00:00`, thống nhất với `bookings.end_time` (`GENERATED ALWAYS AS ... STORED`), giúp truy vấn giao cắt (`existing.start_time < new_end AND existing.end_time > new_start`) chính xác và tận dụng chỉ mục.
 3. **Chống Double-Booking & Tự trùng lịch trên MySQL 8.4**:
-   - Vì MySQL không có `EXCLUDE USING GIST` như PostgreSQL, tầng Service bắt buộc bọc các thao tác **đặt lịch**, **đổi lịch**, **cập nhật lịch cố định**, **đăng ký nghỉ** và **vô hiệu hóa thợ** trong InnoDB Transaction và khóa dòng thợ mục tiêu bằng `SELECT id FROM users WHERE id = ? AND role = 'BARBER' FOR UPDATE` (khi đổi lịch sang thợ khác, khóa cả 2 dòng thợ theo thứ tự `id` tăng dần để tránh deadlock).
-   - Bên trong cùng transaction đã khóa, kiểm tra giao cắt trên 3 nhóm điều kiện: (a) nằm trọn trong `barber_weekly_schedules` giao giờ mở cửa quán và không giao `barber_time_offs`, (b) không giao lịch `CONFIRMED`/`IN_PROGRESS` của thợ, (c) không giao lịch `CONFIRMED`/`IN_PROGRESS` của cùng `customer_id` hoặc `customer_phone_number`.
-4. **Ghi chú mở rộng cho migration tiếp theo**: Nếu hệ thống chọn xác thực bằng server-side session thay vì stateless signed JWT cookie, cần thêm migration `002_sessions.sql` (chứa bảng `sessions` có `token_hash`, `user_id`, `expires_at`, `revoked_at`).
+   - Tầng Service bọc thao tác **đặt lịch** trong InnoDB Transaction và khóa dòng thợ mục tiêu bằng `SELECT id FROM users WHERE id = ? AND role = 'BARBER' FOR UPDATE`.
+   - Bên trong transaction đã khóa, kiểm tra: (a) khung giờ nằm trọn trong lịch tuần giao giờ mở cửa quán và không giao lịch nghỉ seed, (b) không giao lịch `CONFIRMED`/`IN_PROGRESS` của thợ, (c) không giao lịch `CONFIRMED`/`IN_PROGRESS` của cùng `customer_id` hoặc `customer_phone_number`.
+4. **Phiên đăng nhập**: Bảng `sessions` trong đồng bộ bởi migration `002_sessions.sql` (lưu `token_hash`, `user_id`, `expires_at`, `revoked_at`).

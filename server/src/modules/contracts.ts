@@ -1,9 +1,5 @@
 import type { PoolConnection } from "mysql2/promise";
-import type {
-  BookingStatus,
-  ShopConfig,
-  WeeklyScheduleDay,
-} from "@barbershop/shared";
+import type { ShopConfig } from "@barbershop/shared";
 
 export type TimeInterval = {
   start: Date;
@@ -30,35 +26,4 @@ export interface BarberAvailabilityPolicy {
     startTime: Date,
     endTime: Date,
   ): Promise<void>;
-}
-
-export type ConflictingBookingSummary = {
-  id: number;
-  bookingCode: string;
-  startTime: string;
-  endTime: string;
-  status: BookingStatus;
-};
-
-export interface BookingConflictQueries {
-  findActiveBookingsForBarber(
-    conn: PoolConnection,
-    barberId: number,
-  ): Promise<ConflictingBookingSummary[]>;
-  findActiveBookingsInDate(
-    conn: PoolConnection,
-    closedDate: string,
-  ): Promise<ConflictingBookingSummary[]>;
-  findActiveBookingsOverlappingRange(
-    conn: PoolConnection,
-    barberId: number,
-    startTime: Date,
-    endTime: Date,
-  ): Promise<ConflictingBookingSummary[]>;
-  findFutureActiveBookingsOutsideWeeklySchedule(
-    conn: PoolConnection,
-    barberId: number,
-    weeklySchedule: readonly WeeklyScheduleDay[],
-    shopConfig: ShopConfig,
-  ): Promise<ConflictingBookingSummary[]>;
 }
