@@ -27,7 +27,7 @@ Bạn đảm nhiệm **khung nền tảng Frontend dùng chung** (mở khóa cho
   - Gọi `GET /api/v1/auth/me` khi khởi động app để khôi phục phiên.
   - Cung cấp `user`, `isLoading`, `login`, `register`, `logout`.
   - `ProtectedRoute` hỗ trợ `allowedRoles`: chưa đăng nhập chuyển về `/login`; sai role thông báo hoặc chuyển về trang chính của role.
-- [ ] Dựng UI primitives responsive trong `client/src/components/`: `AppLayout` (menu theo role), `BookingStatusBadge`, `ErrorBanner`, `ConfirmModal`, `LoadingSpinner`, `EmptyState`.
+- [ ] Dựng UI primitives responsive trong `client/src/components/`: `AppLayout` (menu theo role), `BookingStatusBadge`, `ErrorBanner`, `LoadingSpinner`, `EmptyState`.
 - [ ] Khai báo placeholder các route `/barber/*`, `/admin/*` trong `src/router.tsx` để FE-2 cắm component: `/barber/bookings`, `/admin/bookings`, `/admin/services`, `/admin/barbers`.
 
 ---
@@ -36,7 +36,7 @@ Bạn đảm nhiệm **khung nền tảng Frontend dùng chung** (mở khóa cho
 
 ### 3.1. Trang chủ `/` & Danh mục dịch vụ `/services` (`FR-01`, `FR-02`)
 - [ ] Gọi `GET /api/v1/shop/info`, `GET /api/v1/services`, `GET /api/v1/barbers`.
-- [ ] Hiển thị giờ mở/đóng cửa, ngày làm việc, ngày nghỉ lễ sắp tới (nếu có) và ghi chú **thanh toán tại quán**.
+- [ ] Hiển thị giờ mở/đóng cửa, ngày làm việc và ghi chú **thanh toán tại quán**.
 - [ ] Thẻ gói dịch vụ hiển thị tên, mô tả, giá (VND), thời lượng (phút) và nút **"Đặt ngay"** dẫn sang `/book?serviceId=...`.
 
 ### 3.2. Luồng Đặt lịch `/book` (`FR-03`, `FR-04`, `FR-05`)
@@ -45,7 +45,7 @@ Bạn đảm nhiệm **khung nền tảng Frontend dùng chung** (mở khóa cho
   - Hiển thị lưới khung giờ bước **15 phút** từ `open_time` đến trước `close_time`.
   - Ô `AVAILABLE`: cho phép click/focus, thể hiện trạng thái đang chọn.
   - Ô `UNAVAILABLE`: đặt `disabled`, màu trung tính, nhãn ngắn ("Bận" / "Ngoài ca" / "Đã qua giờ").
-  - Khi `isShopOpen === false`: hiển thị thông báo đóng cửa kèm `holidayReason` (nếu có), không cho chọn giờ.
+  - Khi `isShopOpen === false`: hiển thị thông báo đóng cửa, không cho chọn giờ.
 - [ ] Bước xác nhận liên hệ: `customerName`, `phoneNumber`, `note` (tùy chọn); nếu Customer đăng nhập thì tự điền tên/SĐT. Validate bằng schema `@barbershop/shared`.
 - [ ] Xử lý `POST /api/v1/bookings`:
   - `201`: hiển thị xác nhận gồm `bookingCode`, tên gói/giá/thời lượng, tên thợ, giờ hẹn. Nếu là Guest, lưu `{ bookingCode, phoneNumber, createdAt }` vào `localStorage` qua `guest-storage.ts`.
@@ -72,4 +72,4 @@ Bạn đảm nhiệm **khung nền tảng Frontend dùng chung** (mở khóa cho
 - Giao diện hiển thị tốt trên di động và máy tính, đặc biệt lưới giờ 15 phút ở `/book`.
 - Không lưu thông tin nhạy cảm vào URL query; Guest chỉ lưu bộ tối thiểu vào `localStorage`.
 - `npm run typecheck && npm run build` trên `client/` không lỗi.
-- Kiểm tra đầu-cuối các luồng UI: `TC-01`..`TC-10`.
+- Kiểm tra đầu-cuối các luồng UI: `TC-01`..`TC-09`.

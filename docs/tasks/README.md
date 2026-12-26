@@ -38,7 +38,7 @@ Mọi thành viên tuân thủ các quy ước sau để tránh xung đột khi 
 3. **Ngày giờ & Khoảng thời gian**:
    - Múi giờ quán cố định `+07:00` (MySQL pool cấu hình `timezone: '+07:00'`).
    - API truyền `YYYY-MM-DD` cho ngày, `HH:mm` cho giờ trong ngày và ISO-8601 có offset `+07:00` cho `startTime`/`endTime` ([04-api.md](../04-api.md#L11-L14)).
-   - Mọi khoảng thời gian nghỉ và lịch hẹn dùng quy ước **nửa mở `[start_time, end_time)`** ([03-database.md](../03-database.md#L272)); giao cắt được kiểm tra thống nhất bằng `a.start_time < b.end_time AND a.end_time > b.start_time`.
+   - Mọi khoảng thời gian lịch hẹn dùng quy ước **nửa mở `[start_time, end_time)`** ([03-database.md](../03-database.md#L272)); giao cắt được kiểm tra thống nhất bằng `a.start_time < b.end_time AND a.end_time > b.start_time`.
    - Bước lưới khung giờ cố định là **15 phút** (`SLOT_STEP_MINUTES = 15`).
 4. **Cấu trúc phản hồi HTTP**:
    - Thành công: `{ "data": ... }` (trừ `204 No Content`).
@@ -60,7 +60,7 @@ Gói `@barbershop/shared` ([shared/src/index.ts](../../shared/src/index.ts)) đ�
 | **Pure Logic Thời gian**<br>[time-rules.ts](../../shared/src/time-rules.ts) | `timeToMinutes`, `minutesToTime`, `isAlignedToSlotStep`, `getDayOfWeek`, `isTimeRangeWithinShopHours`, `intervalsOverlap` | **BE-1/BE-2**: kiểm tra căn lưới 15 phút, sinh mốc giờ và giao cắt nửa mở `[start, end)` cho slot/overlap.<br>**FE-1, FE-2**: suy thứ từ `YYYY-MM-DD`. |
 | **Pure Logic Trạng thái**<br>[booking-rules.ts](../../shared/src/booking-rules.ts) | `isActiveBookingStatus`, `evaluateBookingStatusTransition` (`TransitionEvaluation`), `getAllowedNextStatuses` | **BE-2**: enforce `BR-06` cho Barber và kiểm tra overlap lịch active.<br>**FE-1**: tạo lịch/tra cứu lịch.<br>**FE-2**: chỉ hiển thị các nút chuyển trạng thái hợp lệ cho Barber. |
 | **Auth DTO & Schemas**<br>[auth.ts](../../shared/src/auth.ts) | `userRoleSchema`, `passwordSchema`, `registerBodySchema` / `RegisterBody`, `loginBodySchema` / `LoginBody`, `authUserSchema` / `AuthUser`, `authResponseDataSchema` / `AuthResponseData` | **FE-1**: form `/login`, `/register` và kiểu user trong `AuthContext`.<br>**BE-1**: tái dùng `passwordSchema` khi tạo tài khoản thợ. |
-| **Shop & Holidays DTO**<br>[shop.ts](../../shared/src/shop.ts) | `dayOfWeekSchema`, `shopConfigSchema` / `ShopConfig`, `shopHolidaySchema` / `ShopHoliday`, `publicShopInfoSchema` / `PublicShopInfo` | **BE-1**: validate và trả response cho `/shop/info`. |
+| **Shop DTO**<br>[shop.ts](../../shared/src/shop.ts) | `dayOfWeekSchema`, `shopConfigSchema` / `ShopConfig`, `publicShopInfoSchema` / `PublicShopInfo` | **BE-1**: validate và trả response cho `/shop/info`. |
 | **Services & Barbers DTO**<br>[catalog.ts](../../shared/src/catalog.ts) | `serviceSchema` / `Service`, `createServiceBodySchema` / `CreateServiceBody`, `updateServiceBodySchema` / `UpdateServiceBody`, `publicBarberSchema` / `PublicBarber`, `adminBarberSchema` / `AdminBarber`, `createBarberBodySchema` / `CreateBarberBody`, `updateBarberBodySchema` / `UpdateBarberBody` | **BE-1**: `/services`, `/barbers`, `/admin/services`, `/admin/barbers`.<br>**FE-1**: `/services`, `/book`.<br>**FE-2**: `/admin/services`, `/admin/barbers`, dropdown lọc `/admin/bookings`. |
 | **Availability & Bookings DTO**<br>[booking.ts](../../shared/src/booking.ts) | `bookingStatusSchema`, `barberTargetBookingStatusSchema`, `slotStatusSchema`, `slotUnavailableReasonSchema`, `availabilityQuerySchema` / `AvailabilityQuery`, `availabilitySlotSchema` / `AvailabilitySlot`, `availabilityResponseSchema` / `AvailabilityResponse`, `bookingCodeSchema`, `createBookingBodySchema` / `CreateBookingBody`, `guestLookupBodySchema` / `GuestLookupBody`, `listCustomerBookingsQuerySchema` / `ListCustomerBookingsQuery`, `listBarberBookingsQuerySchema` / `ListBarberBookingsQuery`, `barberUpdateBookingStatusBodySchema` / `BarberUpdateBookingStatusBody`, `listAdminBookingsQuerySchema` / `ListAdminBookingsQuery`, `bookingResponseSchema` / `BookingResponse`, `guestBookingStorageItemSchema` / `GuestBookingStorageItem` | **BE-2**: 7 endpoints (`/availability`, `POST /bookings`, guest lookup, `/me/bookings`, `/barber/bookings`, barber status, `/admin/bookings`).<br>**FE-1**: `/book`, `/my-bookings` và đọc/ghi `localStorage` bằng `guestBookingStorageItemSchema`.<br>**FE-2**: `/barber/bookings`, `/admin/bookings`. |
 
@@ -89,25 +89,25 @@ flowchart LR
 ```
 
 - **Từ Người 1 cung cấp sẵn ở `server/src/` (BE-1 & BE-2 bắt buộc dùng chung, không tự viết lại)**:
-  - DB & khóa đồng thời ([pool.ts](../../server/src/db/pool.ts)): `pool`, `withTransaction`, `lockBarbersForUpdate`.
+  - DB & khóa đồng thời ([pool.ts](../../server/src/db/pool.ts)): `pool`, `withTransaction`, `lockBarberForUpdate`.
   - Lỗi & validate ([app-error.ts](../../server/src/errors/app-error.ts), [validate.ts](../../server/src/middleware/validate.ts)): `AppError`, `validate({ body, query, params })` (đọc `req.body`, `req.validatedQuery`, `req.validatedParams`).
   - Xác thực & phân quyền ([auth.ts](../../server/src/middleware/auth.ts), [password.ts](../../server/src/modules/auth/password.ts)): `optionalAuth`, `requireAuth`, `requireRole`, `hashPassword` (BE-1 dùng cho `POST /admin/barbers`).
   - Gắn router & test ([app.ts](../../server/src/app.ts), [contracts.ts](../../server/src/modules/contracts.ts), [test-env.ts](../../server/tests/helpers/test-env.ts)): `createApp({ mountExtraRoutes })`, `BarberAvailabilityPolicy`, `resetDatabase`, `startTestServer`.
 - **Giữa BE-1 và BE-2**:
   - **BE-1 cung cấp** `BarberAvailabilityPolicy` (`getEffectiveWorkingWindows(conn, barberId, date)` và `assertIntervalWithinWorkingHours(conn, barberId, startTime, endTime)`) để BE-2 sinh lưới slot và kiểm tra điều kiện slot bên trong transaction đặt lịch.
 - **Giữa FE-1 và FE-2**:
-  - **FE-1 cung cấp** khung `client/` (`router`, `apiClient`, `AuthContext`, `ProtectedRoute`, `AppLayout`, `BookingStatusBadge`, `ErrorBanner`, `ConfirmModal`, `format.ts`) ở Giai đoạn 0 để FE-2 phát triển song song 4 màn hình Barber/Admin mà không trùng code nền.
+  - **FE-1 cung cấp** khung `client/` (`router`, `apiClient`, `AuthContext`, `ProtectedRoute`, `AppLayout`, `BookingStatusBadge`, `ErrorBanner`, `format.ts`) ở Giai đoạn 0 để FE-2 phát triển song song 4 màn hình Barber/Admin mà không trùng code nền.
 
 ---
 
 ## 5. Lộ trình 3 giai đoạn
 
 1. **Giai đoạn 0 — Foundation Gate (Mở khóa team)**:
-   - **Người 1** hoàn tất và merge vào nhánh chính: dọn lỗi nền trong repo, `002_sessions.sql`, `pool/withTransaction/lockBarbersForUpdate`, `seed`, `@barbershop/shared`, Express core + 5 endpoints Auth/Health, và chữ ký interface `BarberAvailabilityPolicy` cho BE-2.
+   - **Người 1** hoàn tất và merge vào nhánh chính: dọn lỗi nền trong repo, `002_sessions.sql`, `pool/withTransaction/lockBarberForUpdate`, `seed`, `@barbershop/shared`, Express core + 5 endpoints Auth/Health, và chữ ký interface `BarberAvailabilityPolicy` cho BE-2.
    - **FE-1** dựng khung `client/` (Vite entry, router, `AuthContext`, `apiClient`, UI primitives) và chốt quy ước styling với **FE-2**.
    - **BE-1, BE-2, FE-2** rà soát hợp đồng ở `@barbershop/shared` và `04-api.md` cho 16 endpoint nghiệp vụ để chốt sớm mọi trường hợp biên.
 2. **Giai đoạn 1 — Phát triển song song (4 nhánh độc lập)**:
    - `be-1`, `be-2`, `fe-1`, `fe-2` triển khai độc lập trong thư mục riêng. Trong lúc chờ endpoint thật, FE-1/FE-2 có thể mock response theo đúng kiểu export từ `@barbershop/shared`.
    - **Người 1** review các thay đổi ở `shared/`, giữ `npm run typecheck && npm run build` xanh, và xây dần bộ test tự động theo tiến độ merge của BE-1 và BE-2.
 3. **Giai đoạn 2 — Tích hợp & Nghiệm thu**:
-   - Nối đầy đủ FE ↔ BE, chạy các kịch bản kiểm thử ở [05-testing.md](../05-testing.md): `TC-01`..`TC-15`, cập nhật cột kết quả trong `docs/05-testing.md` và kiểm tra Responsive trên desktop/mobile.
+   - Nối đầy đủ FE ↔ BE, chạy các kịch bản kiểm thử ở [05-testing.md](../05-testing.md): `TC-01`..`TC-14`, cập nhật cột kết quả trong `docs/05-testing.md` và kiểm tra Responsive trên desktop/mobile.

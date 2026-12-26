@@ -11,7 +11,7 @@ Xây dựng website đặt lịch cắt tóc cho một tiệm (**Single shop**, 
 - **Khách hàng** (kể cả không đăng nhập) xem gói dịch vụ, thợ, lưới giờ trống/bận, đặt lịch xác nhận ngay và tra cứu lại lịch đã đặt.
 - **Thợ (Barber)** xem danh sách lịch hẹn được giao và cập nhật trạng thái thực hiện.
 - **Quản trị viên (Admin)** quản lý gói dịch vụ, tài khoản thợ và xem/lọc toàn bộ lịch hẹn của quán.
-- Cấu hình quán, ngày nghỉ, lịch làm tuần và lịch nghỉ thợ được **seed cố định** trong CSDL.
+- Cấu hình quán và lịch làm tuần của thợ được **seed cố định** trong CSDL.
 
 ### 1.2. Phạm vi hệ thống
 
@@ -25,7 +25,7 @@ Xây dựng website đặt lịch cắt tóc cho một tiệm (**Single shop**, 
 | Thợ xem lịch được giao và cập nhật trạng thái thực hiện từ giờ hẹn. | — |
 | Thông báo trạng thái trực tiếp trên Web UI (`localStorage` cho Guest). | — |
 
-Các dữ liệu seed cố định: tài khoản `ADMIN`, `shop_config`, một số `shop_holidays` (có thể rỗng), `barber_weekly_schedules` và `barber_time_offs` mặc định (có thể rỗng), một số gói `services` mẫu ban đầu.
+Các dữ liệu seed cố định: tài khoản `ADMIN`, `shop_config`, `barber_weekly_schedules` mặc định, một số gói `services` mẫu ban đầu.
 
 ---
 
@@ -45,7 +45,7 @@ Các dữ liệu seed cố định: tài khoản `ADMIN`, `shop_config`, một s
 ### 3.1. Nhóm Công khai & Tra cứu khung giờ (Guest / Customer)
 | Mã | Tên yêu cầu | Mô tả chi tiết | Tác nhân |
 | :--- | :--- | :--- | :--- |
-| `FR-01` | Xem thông tin quán & gói dịch vụ | Hiển thị giờ mở cửa, ngày làm việc, ngày nghỉ sắp tới (từ seed) và danh sách gói dịch vụ đang mở (`is_active = true`) kèm mô tả, giá, thời lượng. | Guest, Customer |
+| `FR-01` | Xem thông tin quán & gói dịch vụ | Hiển thị giờ mở cửa, ngày làm việc và danh sách gói dịch vụ đang mở (`is_active = true`) kèm mô tả, giá, thời lượng. | Guest, Customer |
 | `FR-02` | Xem danh sách thợ đang hoạt động | Hiển thị danh sách thợ có `role = 'BARBER'` và `is_active = true` để chọn khi đặt lịch. | Guest, Customer |
 | `FR-03` | Xem lưới khung giờ Trống / Bận | Theo `(serviceId, barberId, date)`, hiển thị lưới khung giờ bước cố định **15 phút** với trạng thái **Trống** (chọn được) và **Bận / Không khả dụng** (vô hiệu hóa). | Guest, Customer |
 
@@ -188,7 +188,7 @@ flowchart LR
 | **Tiền điều kiện** | Đã seed `shop_config`, có ít nhất 1 gói dịch vụ và 1 thợ đang hoạt động. |
 | **Hậu điều kiện** | Người dùng thấy lưới giờ của ngày đã chọn với trạng thái `AVAILABLE`/`UNAVAILABLE`. |
 | **Luồng chính** | 1. Khách mở trang đặt lịch.<br>2. Hệ thống tải gói dịch vụ đang mở và thợ đang hoạt động.<br>3. Khách chọn 1 gói, 1 thợ, 1 ngày.<br>4. Hệ thống tính các mốc 15 phút trong `[open_time, close_time)` theo `BR-03`.<br>5. UI hiển thị ô Trống (click được) và ô Bận (disable). |
-| **Luồng ngoại lệ** | - **E1 (Quán đóng cửa/ngày nghỉ)**: hiển thị trạng thái đóng cửa, lý do nghỉ nếu có.<br>- **E2 (Thợ nghỉ cố định hoặc lịch nghỉ seed)**: khung giờ bị phủ hiển thị Bận.<br>- **E3 (Ngoài cửa sổ đặt lịch)**: các mốc không khả dụng. |
+| **Luồng ngoại lệ** | - **E1 (Quán đóng cửa)**: hiển thị trạng thái đóng cửa.<br>- **E2 (Thợ nghỉ cố định)**: khung giờ bị phủ hiển thị Bận.<br>- **E3 (Ngoài cửa sổ đặt lịch)**: các mốc không khả dụng. |
 
 ### UC-02: Đặt lịch hẹn
 | Thuộc tính | Nội dung |
@@ -248,7 +248,7 @@ flowchart LR
 | :--- | :--- | :--- | :--- |
 | `BR-01` | Cấp phát tài khoản đặc quyền | Chỉ Admin được tạo/cập nhật tài khoản `BARBER`; đăng ký công khai chỉ tạo `CUSTOMER`; tài khoản `ADMIN` chỉ seed. | `04-api.md`, `05-testing.md` |
 | `BR-02` | Xác thực kép cho Guest | Tra cứu lịch của Guest bắt buộc khớp cả `bookingCode` và `phoneNumber`. | `02-design.md`, `04-api.md` |
-| `BR-03` | 4 điều kiện khung giờ Trống | Với `(service, barber, date)`, mốc `t` là **Trống** khi và chỉ khi: (1) ngày đó quán mở cửa (thuộc `work_days`, không nằm trong `shop_holidays` seed), (2) `[t, t + duration]` nằm trọn trong khung giờ hiệu lực của thợ `(lịch cố định thứ đó ∩ giờ mở cửa quán) \ lịch nghỉ seed`, (3) `t` thỏa `min_advance_booking_minutes` và `max_advance_booking_days`, (4) `[t, t + duration]` không giao cắt lịch `CONFIRMED`/`IN_PROGRESS` nào của thợ. | `02-design.md`, `03-database.md` |
+| `BR-03` | 4 điều kiện khung giờ Trống | Với `(service, barber, date)`, mốc `t` là **Trống** khi và chỉ khi: (1) ngày đó quán mở cửa (thuộc `work_days`), (2) `[t, t + duration]` nằm trọn trong khung giờ hiệu lực của thợ `(lịch cố định thứ đó ∩ giờ mở cửa quán)`, (3) `t` thỏa `min_advance_booking_minutes` và `max_advance_booking_days`, (4) `[t, t + duration]` không giao cắt lịch `CONFIRMED`/`IN_PROGRESS` nào của thợ. | `02-design.md`, `03-database.md` |
 | `BR-04` | Chống đặt trùng lịch | 2 yêu cầu đồng thời vào cùng khung giờ của cùng 1 thợ chỉ có tối đa 1 yêu cầu thành công. | `02-design.md`, `03-database.md` |
 | `BR-05` | Snapshot dữ liệu lịch sử | Lịch hẹn lưu bản chụp `service_name`, `service_price`, `duration_minutes` lúc đặt; sửa/ẩn gói sau đó không ảnh hưởng lịch cũ. | `03-database.md` |
 | `BR-06` | Vòng đời trạng thái & Quyền chuyển | Trạng thái hợp lệ: `CONFIRMED`, `IN_PROGRESS`, `COMPLETED`, `NO_SHOW`. Thợ chỉ chuyển `IN_PROGRESS`/`COMPLETED`/`NO_SHOW` cho lịch của mình từ `start_time` trở đi. | `02-design.md`, `03-database.md` |

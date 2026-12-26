@@ -7,16 +7,16 @@
 Bạn phụ trách dữ liệu công khai của quán, quản lý gói dịch vụ/tài khoản thợ và Deep Module `BarberAvailabilityPolicy` gồm **9 endpoints**.
 
 **Thư mục sở hữu**:
-- `server/src/modules/shop/` — chỉ đọc `shop_config` và `shop_holidays` cho `GET /shop/info`.
+- `server/src/modules/shop/` — chỉ đọc `shop_config` cho `GET /shop/info`.
 - `server/src/modules/catalog/` — gói dịch vụ (`services`), danh sách thợ công khai.
-- `server/src/modules/barber-schedule/` — chỉ chứa `BarberAvailabilityPolicy` (đọc dữ liệu seed `barber_weekly_schedules`, `barber_time_offs`).
+- `server/src/modules/barber-schedule/` — chỉ chứa `BarberAvailabilityPolicy` (đọc dữ liệu seed `barber_weekly_schedules`).
 - `server/src/modules/admin-staff/` — quản lý tài khoản `role = 'BARBER'`.
 
 **Phụ thuộc đầu vào**:
 - Từ **Người 1**: `@barbershop/shared`, `pool`, `withTransaction`, `validate`, `requireAuth`, `requireRole`, `AppError`, `hashPassword`.
 
 **Dữ liệu seed**:
-- `shop_config`, `shop_holidays`, `barber_weekly_schedules`, `barber_time_offs` được seed cố định trong `server/src/db/seed.ts` (có thể để trống `shop_holidays`/`barber_time_offs`).
+- `shop_config`, `barber_weekly_schedules` được seed cố định trong `server/src/db/seed.ts`.
 - Tài khoản `ADMIN` được seed sẵn.
 - `BarberAvailabilityPolicy` đọc các bảng trên để tính khung giờ hiệu lực.
 
@@ -28,7 +28,7 @@ Bạn phụ trách dữ liệu công khai của quán, quản lý gói dịch v�
 
 | Method | Endpoint | Quyền | Yêu cầu triển khai |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/shop/info` | Public | Trả cấu hình `shop_config` (`openTime`, `closeTime`, `workDays`, `minAdvanceBookingMinutes`, `maxAdvanceBookingDays`) và danh sách `shop_holidays` sắp tới (`closed_date >= CURDATE()`, sắp tăng dần). |
+| `GET` | `/api/v1/shop/info` | Public | Trả cấu hình `shop_config` (`openTime`, `closeTime`, `workDays`, `minAdvanceBookingMinutes`, `maxAdvanceBookingDays`). |
 | `GET` | `/api/v1/services` | Public | Trả danh sách `services` có `is_active = true`. |
 | `GET` | `/api/v1/barbers` | Public | Trả danh sách `users` có `role = 'BARBER'` và `is_active = true` (tuyệt đối không trả `password_hash`). |
 
@@ -55,9 +55,9 @@ Bạn phụ trách dữ liệu công khai của quán, quản lý gói dịch v�
 Triển khai theo đúng interface ở `server/src/modules/contracts.ts`:
 
 1. **`getEffectiveWorkingWindows(conn, barberId, date)`**:
-   - Đọc `shop_config`, kiểm tra `date` thuộc `work_days` và không nằm trong `shop_holidays`. Nếu đóng cửa, trả `{ isShopOpen: false, closedReason, holidayReason, shopConfig, windows: [] }`.
+   - Đọc `shop_config`, kiểm tra `date` thuộc `work_days`. Nếu đóng cửa, trả `{ isShopOpen: false, shopConfig, windows: [] }`.
    - Đọc `barber_weekly_schedules` theo `day_of_week` của `date`. Nếu không có hoặc `is_working = false`, trả `windows: []`.
-   - Tính giao `(lịch cố định thứ đó ∩ [shop.open_time, shop.close_time])` rồi trừ các khoảng `barber_time_offs` giao cắt ngày `date` (nếu bảng rỗng thì bỏ qua).
+   - Tính giao `(lịch cố định thứ đó ∩ [shop.open_time, shop.close_time])`.
    - Trả `windows: Array<{ start: DateTime, end: DateTime }>` đã chuẩn hóa và sắp xếp tăng dần.
 2. **`assertIntervalWithinWorkingHours(conn, barberId, startTime, endTime)`**:
    - Xác nhận `[startTime, endTime)` nằm trọn trong một khoảng của `windows` và ngày đó quán mở cửa. Nếu không thỏa, ném `AppError(422, 'SLOT_UNAVAILABLE', ...)`.
@@ -68,4 +68,4 @@ Triển khai theo đúng interface ở `server/src/modules/contracts.ts`:
 
 - Mọi câu SQL dùng tham số hóa (`?`) qua `mysql2/promise`.
 - 9 endpoints trên chạy đúng đặc tả; `PATCH /admin/barbers/:id` cập nhật trực tiếp.
-- Truy vết kiểm thử: `TC-14`, `TC-15` (và phần lọc dữ liệu công khai của `TC-07`).
+- Truy vết kiểm thử: `TC-13`, `TC-14` (và phần lọc dữ liệu công khai của `TC-06`).

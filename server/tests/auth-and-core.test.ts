@@ -63,7 +63,7 @@ describe("HTTP Core, Auth lifecycle, RBAC, and validation boundary", () => {
     assert.deepEqual(res.body, { data: { status: "ok" } });
   });
 
-  it("TC-10: registers CUSTOMER, strips client-supplied ADMIN role, hashes password, and sets HttpOnly cookie", async () => {
+  it("TC-09: registers CUSTOMER, strips client-supplied ADMIN role, hashes password, and sets HttpOnly cookie", async () => {
     const res = await server.request("/api/v1/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -218,7 +218,7 @@ describe("HTTP Core, Auth lifecycle, RBAC, and validation boundary", () => {
     assert.equal(deactivatedLogin.status, 401);
   });
 
-  it("TC-15: enforces RBAC (403 FORBIDDEN) and Zod validation (400 VALIDATION_ERROR)", async () => {
+  it("TC-14: enforces RBAC (403 FORBIDDEN) and Zod validation (400 VALIDATION_ERROR)", async () => {
     await seedDatabase();
 
     const barberLogin = await server.request("/api/v1/auth/login", {

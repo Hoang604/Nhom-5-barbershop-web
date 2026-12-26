@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, beforeEach, describe, it } from "node:test";
 import {
   closePool,
-  lockBarbersForUpdate,
+  lockBarberForUpdate,
   pool,
   withTransaction,
 } from "../src/db/pool.js";
@@ -27,7 +27,7 @@ function extractRowId(row: unknown): number {
   return Number(row.id);
 }
 
-describe("Database pool, seed idempotency, and deadlock-safe barber locks", () => {
+describe("Database pool, seed idempotency, and barber lock", () => {
   beforeEach(async () => {
     await resetDatabase();
   });
@@ -40,8 +40,8 @@ describe("Database pool, seed idempotency, and deadlock-safe barber locks", () =
     await assert.rejects(
       withTransaction(async (conn) => {
         await conn.execute(
-          `INSERT INTO shop_holidays (closed_date, reason)
-           VALUES ('2026-12-25', 'Christmas')`,
+          `INSERT INTO services (name, description, price, duration_minutes)
+           VALUES ('Rollback Test Service', 'Temp', 100000, 30)`,
         );
         throw new Error("Simulated failure after insert");
       }),
@@ -49,7 +49,7 @@ describe("Database pool, seed idempotency, and deadlock-safe barber locks", () =
     );
 
     const [rows] = await pool.query(
-      "SELECT COUNT(*) AS total FROM shop_holidays WHERE closed_date = '2026-12-25'",
+      "SELECT COUNT(*) AS total FROM services WHERE name = 'Rollback Test Service'",
     );
     assert.equal(extractCount(rows), 0);
   });
@@ -81,48 +81,22 @@ describe("Database pool, seed idempotency, and deadlock-safe barber locks", () =
     assert.equal(extractCount(serviceRows), 3);
   });
 
-  it("serializes opposing-order multi-barber locks without deadlocking", async () => {
+  it("locks one barber row for update and returns its active state", async () => {
     await seedDatabase();
     const [rows] = await pool.query(
-      "SELECT id FROM users WHERE role = 'BARBER' ORDER BY id ASC",
+      "SELECT id FROM users WHERE role = 'BARBER' ORDER BY id ASC LIMIT 1",
     );
-    assert.ok(Array.isArray(rows) && rows.length === 2);
+    assert.ok(Array.isArray(rows) && rows.length === 1);
+    const barberId = extractRowId(rows[0]);
 
-    const id1 = extractRowId(rows[0]);
-    const id2 = extractRowId(rows[1]);
+    const locked = await withTransaction(async (conn) =>
+      lockBarberForUpdate(conn, barberId),
+    );
+    assert.deepEqual(locked, { id: barberId, isActive: true });
 
-    const timeline: string[] = [];
-
-    let releaseFirst!: () => void;
-    const firstAcquired = new Promise<void>((resolve) => {
-      releaseFirst = resolve;
-    });
-
-    const txA = withTransaction(async (conn) => {
-      const locked = await lockBarbersForUpdate(conn, [id2, id1, id2]);
-      assert.deepEqual(
-        locked.map((b) => b.id),
-        [id1, id2],
-      );
-      timeline.push("txA:locked");
-      releaseFirst();
-      await new Promise((resolve) => setTimeout(resolve, 60));
-      timeline.push("txA:releasing");
-    });
-
-    await firstAcquired;
-
-    const txB = withTransaction(async (conn) => {
-      const locked = await lockBarbersForUpdate(conn, [id1, id2]);
-      assert.deepEqual(
-        locked.map((b) => b.id),
-        [id1, id2],
-      );
-      timeline.push("txB:locked");
-    });
-
-    await Promise.all([txA, txB]);
-
-    assert.deepEqual(timeline, ["txA:locked", "txA:releasing", "txB:locked"]);
+    const missing = await withTransaction(async (conn) =>
+      lockBarberForUpdate(conn, 999999),
+    );
+    assert.equal(missing, null);
   });
 });

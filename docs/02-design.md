@@ -44,7 +44,7 @@ flowchart LR
 - **Middleware Layer**: Xác thực phiên server-side qua cookie `HttpOnly`, phân quyền RBAC theo `users.role`, kiểm tra `is_active = true`, validate payload bằng schema từ `@barbershop/shared`.
 - **Controllers Layer**: Đọc dữ liệu đã validate từ `req`, gọi Service, trả mã HTTP/JSON chuẩn; không chứa logic slot hay SQL.
 - **Services Layer**: Chứa bất biến nghiệp vụ (`BR-01`, `BR-02`, `BR-03`, `BR-04`, `BR-05`, `BR-06`, `BR-07`, `BR-08`) và transaction đặt lịch:
-  - **BarberAvailabilityPolicy**: đọc dữ liệu seed `shop_config`, `shop_holidays`, `barber_weekly_schedules`, `barber_time_offs` để suy dẫn khung giờ hiệu lực và kiểm tra interval hợp lệ.
+  - **BarberAvailabilityPolicy**: đọc dữ liệu seed `shop_config`, `barber_weekly_schedules` để suy dẫn khung giờ hiệu lực và kiểm tra interval hợp lệ.
   - **Booking Lifecycle**: dùng `BarberAvailabilityPolicy` để sinh lưới slot, khóa dòng thợ chống double-booking khi đặt lịch, kiểm tra tự trùng lịch, tra cứu Guest/Customer và cập nhật trạng thái bởi Thợ.
 - **Repositories Layer**: Truy vấn SQL tham số hóa qua `mysql2/promise`.
 
@@ -82,12 +82,12 @@ stateDiagram-v2
 ```mermaid
 flowchart TD
     Start(("Bắt đầu")) --> Choose["Khách chọn (serviceId, barberId, date)"]
-    Choose --> CheckShop{"Ngày thuộc work_days\nvà KHÔNG thuộc shop_holidays seed?"}
-    CheckShop -- "Không" --> AllBusy["Trả toàn bộ lưới là Bận / Quán nghỉ"]
+    Choose --> CheckShop{"Ngày thuộc work_days?"}
+    CheckShop -- "Không" --> AllBusy["Trả toàn bộ lưới là Bận / Quán đóng cửa"]
     AllBusy --> End1(("Kết thúc"))
 
-    CheckShop -- "Có" --> LoadData["Đọc shop_config, lịch làm theo thứ,\nlịch nghỉ seed giao cắt ngày và bookings active của thợ"]
-    LoadData --> GenGrid["Suy dẫn khung giờ hiệu lực = (Lịch cố định ∩ Giờ quán) \\ Lịch nghỉ\nvà sinh các mốc t theo bước 15 phút"]
+    CheckShop -- "Có" --> LoadData["Đọc shop_config, lịch làm theo thứ\nvà bookings active của thợ"]
+    LoadData --> GenGrid["Suy dẫn khung giờ hiệu lực = Lịch cố định ∩ Giờ quán\nvà sinh các mốc t theo bước 15 phút"]
     GenGrid --> EvalSlot{"Mỗi mốc t thỏa đồng thời:\n1. [t, t+dur] nằm trọn trong khung giờ hiệu lực\n2. t >= now + min_advance và <= max_days\n3. [t, t+dur] không giao lịch active của thợ?"}
     EvalSlot -- "Đúng" --> MarkFree["Đánh dấu AVAILABLE"]
     EvalSlot -- "Sai" --> MarkBusy["Đánh dấu UNAVAILABLE (disable)"]
@@ -175,7 +175,7 @@ sequenceDiagram
     Svc->>DB: SELECT id, is_active FROM users WHERE id = ? AND role = 'BARBER' FOR UPDATE
     Note over Svc,DB: Khóa dòng thợ tuần tự hóa mọi giao dịch đặt lịch cùng thợ
 
-    Svc->>DB: Kiểm tra shop_config, shop_holidays, services(is_active), lịch tuần & lịch nghỉ seed
+    Svc->>DB: Kiểm tra shop_config, services(is_active) và lịch tuần của thợ
     Svc->>DB: Kiểm tra overlap lịch active của thợ
     Svc->>DB: Kiểm tra tự trùng lịch của khách theo SĐT / customer_id
 

@@ -43,7 +43,6 @@ export const availabilityResponseSchema = z.object({
   serviceId: positiveIntIdSchema,
   durationMinutes: durationMinutesSchema,
   isShopOpen: z.boolean(),
-  holidayReason: z.string().nullable(),
   slots: z.array(availabilitySlotSchema),
 });
 export type AvailabilityResponse = z.infer<typeof availabilityResponseSchema>;

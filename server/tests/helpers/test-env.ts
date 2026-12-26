@@ -28,10 +28,8 @@ export async function resetDatabase(): Promise<void> {
   const conn = await pool.getConnection();
   try {
     await conn.execute("DELETE FROM bookings");
-    await conn.execute("DELETE FROM barber_time_offs");
     await conn.execute("DELETE FROM barber_weekly_schedules");
     await conn.execute("DELETE FROM sessions");
-    await conn.execute("DELETE FROM shop_holidays");
     await conn.execute("DELETE FROM services");
     await conn.execute("DELETE FROM users");
     await conn.execute("DELETE FROM shop_config");

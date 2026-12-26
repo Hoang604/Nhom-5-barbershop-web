@@ -12,7 +12,7 @@ Bạn phụ trách giao diện vận hành nội bộ cho `BARBER` và `ADMIN` �
 
 **Phụ thuộc đầu vào**:
 - Từ **Người 1**: `@barbershop/shared`.
-- Từ **FE-1**: khung `client/` gồm `apiClient`, `AuthContext`, `ProtectedRoute`, `AppLayout`, `format.ts`, UI primitives (`BookingStatusBadge`, `ErrorBanner`, `ConfirmModal`, `LoadingSpinner`, `EmptyState`).
+- Từ **FE-1**: khung `client/` gồm `apiClient`, `AuthContext`, `ProtectedRoute`, `AppLayout`, `format.ts`, UI primitives (`BookingStatusBadge`, `ErrorBanner`, `LoadingSpinner`, `EmptyState`).
 
 ---
 
@@ -55,4 +55,4 @@ Bạn phụ trách giao diện vận hành nội bộ cho `BARBER` và `ADMIN` �
 - Tất cả màn hình dùng `apiClient`, `AuthContext`, `ProtectedRoute`, `BookingStatusBadge` và component nền từ FE-1.
 - Hoạt động mượt trên desktop và mobile, đặc biệt bảng lịch hẹn của Thợ.
 - Xử lý rõ các mã lỗi: `PHONE_ALREADY_EXISTS`, `BOOKING_NOT_STARTED`, `INVALID_STATUS_TRANSITION`, `VALIDATION_ERROR`.
-- `npm run typecheck && npm run build` trên `client/` xanh; kiểm tra đầu-cuối các luồng UI: `TC-11`..`TC-15`.
+- `npm run typecheck && npm run build` trên `client/` xanh; kiểm tra đầu-cuối các luồng UI: `TC-10`..`TC-14`.

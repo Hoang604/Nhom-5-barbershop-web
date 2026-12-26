@@ -8,8 +8,6 @@ export type TimeInterval = {
 
 export type EffectiveWorkingWindowsResult = {
   isShopOpen: boolean;
-  closedReason: "SHOP_CLOSED" | "HOLIDAY" | null;
-  holidayReason: string | null;
   shopConfig: ShopConfig;
   windows: TimeInterval[];
 };

@@ -42,12 +42,6 @@ CREATE TABLE IF NOT EXISTS shop_config (
     CONSTRAINT chk_shop_config_max_days CHECK (max_advance_booking_days > 0)
 );
 
-CREATE TABLE IF NOT EXISTS shop_holidays (
-    closed_date DATE PRIMARY KEY,
-    reason VARCHAR(255) NOT NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
 CREATE TABLE IF NOT EXISTS barber_weekly_schedules (
     barber_id BIGINT UNSIGNED NOT NULL,
     barber_role ENUM('ADMIN', 'BARBER', 'CUSTOMER') NOT NULL DEFAULT 'BARBER',
@@ -69,26 +63,6 @@ CREATE TABLE IF NOT EXISTS barber_weekly_schedules (
     CONSTRAINT fk_barber_weekly_barber
         FOREIGN KEY (barber_id, barber_role) REFERENCES users(id, role)
         ON DELETE RESTRICT ON UPDATE RESTRICT
-);
-
-CREATE TABLE IF NOT EXISTS barber_time_offs (
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    barber_id BIGINT UNSIGNED NOT NULL,
-    barber_role ENUM('ADMIN', 'BARBER', 'CUSTOMER') NOT NULL DEFAULT 'BARBER',
-    is_full_day BOOLEAN NOT NULL DEFAULT TRUE,
-    start_time DATETIME NOT NULL,
-    end_time DATETIME NOT NULL,
-    -- NULL when the barber omits an optional note for this time-off entry
-    reason VARCHAR(255) NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-
-    CONSTRAINT chk_barber_time_offs_role CHECK (barber_role = 'BARBER'),
-    CONSTRAINT chk_barber_time_offs_range CHECK (end_time > start_time),
-    CONSTRAINT fk_barber_time_offs_barber
-        FOREIGN KEY (barber_id, barber_role) REFERENCES users(id, role)
-        ON DELETE RESTRICT ON UPDATE RESTRICT,
-    KEY idx_barber_time_offs_barber_time (barber_id, start_time, end_time)
 );
 
 CREATE TABLE IF NOT EXISTS bookings (

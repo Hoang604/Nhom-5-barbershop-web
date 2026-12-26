@@ -13,7 +13,7 @@ Bạn phụ trách thuật toán lưới khung giờ 15 phút, tạo lịch hẹ
 - Từ **Người 1**: `@barbershop/shared`, `pool`, `withTransaction`, `lockBarbersForUpdate`, `validate`, `optionalAuth`, `requireAuth`, `requireRole`, `AppError`.
 - Từ **BE-1**: `BarberAvailabilityPolicy` (`getEffectiveWorkingWindows`, `assertIntervalWithinWorkingHours`).
 
-**Dữ liệu seed**: `shop_config`, lịch làm tuần và lịch nghỉ thợ lấy từ `server/src/db/seed.ts`.
+**Dữ liệu seed**: `shop_config` và lịch làm tuần lấy từ `server/src/db/seed.ts`.
 
 ---
 
@@ -29,7 +29,7 @@ Bạn phụ trách thuật toán lưới khung giờ 15 phút, tạo lịch hẹ
 
 | Method | Endpoint | Quyền | Yêu cầu triển khai & Bất biến |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/bookings` | `optionalAuth` (Guest / Customer) | Mở transaction:<br>1. Gọi `lockBarbersForUpdate(conn, [barberId])`; nếu thợ không tồn tại hoặc `is_active = false` → `404`/`422`.<br>2. Đọc `services` với `id = serviceId AND is_active = true`; không có → `404`/`422`.<br>3. Tính `endTime = startTime + duration_minutes`; kiểm tra `startTime` căn lưới 15 phút, thỏa cửa sổ `[min_advance, max_days]`, gọi `assertIntervalWithinWorkingHours(...)`.<br>4. Kiểm tra giao cắt lịch active của thợ (`BOOKING_CONFLICT` nếu trùng).<br>5. Kiểm tra tự trùng lịch của cùng khách theo `customer_phone_number` **và** `customer_id` (nếu Customer đăng nhập) → trùng trả `409 CUSTOMER_OVERLAP` (`BR-07`).<br>6. Sinh `booking_code` duy nhất (vd `BB-XXXXXX`), chụp snapshot `service_name`, `service_price`, `duration_minutes` (`BR-05`), gắn `customer_id = req.user?.role === 'CUSTOMER' ? req.user.id : null`, chèn `status = 'CONFIRMED'` và commit. Trả `201 Created`. |
+| `POST` | `/api/v1/bookings` | `optionalAuth` (Guest / Customer) | Mở transaction:<br>1. Gọi `lockBarberForUpdate(conn, barberId)`; nếu trả `null` hoặc `isActive = false` → `404`/`422`.<br>2. Đọc `services` với `id = serviceId AND is_active = true`; không có → `404`/`422`.<br>3. Tính `endTime = startTime + duration_minutes`; kiểm tra `startTime` căn lưới 15 phút, thỏa cửa sổ `[min_advance, max_days]`, gọi `assertIntervalWithinWorkingHours(...)`.<br>4. Kiểm tra giao cắt lịch active của thợ (`BOOKING_CONFLICT` nếu trùng).<br>5. Kiểm tra tự trùng lịch của cùng khách theo `customer_phone_number` **và** `customer_id` (nếu Customer đăng nhập) → trùng trả `409 CUSTOMER_OVERLAP` (`BR-07`).<br>6. Sinh `booking_code` duy nhất (vd `BB-XXXXXX`), chụp snapshot `service_name`, `service_price`, `duration_minutes` (`BR-05`), gắn `customer_id = req.user?.role === 'CUSTOMER' ? req.user.id : null`, chèn `status = 'CONFIRMED'` và commit. Trả `201 Created`. |
 | `POST` | `/api/v1/bookings/guest/lookup` | Public (Guest) | Khớp đồng thời `bookingCode` và `phoneNumber` (`BR-02`). Không khớp trả `404 GUEST_VERIFICATION_FAILED`. Nếu khớp trả chi tiết lịch theo `bookingResponseSchema`. |
 | `GET` | `/api/v1/me/bookings` | `requireRole('CUSTOMER')` | Trả toàn bộ lịch có `customer_id = req.user.id`, hỗ trợ lọc `?status=&from=&to=`. |
 
@@ -54,6 +54,6 @@ Bạn phụ trách thuật toán lưới khung giờ 15 phút, tạo lịch hẹ
 ## 4. Tiêu chí hoàn thành (DoD)
 
 - Thuật toán sinh lưới 15 phút tách thành hàm thuần để test độc lập không cần DB.
-- Chạy đồng thời 2+ request `POST /bookings` cùng slot chỉ 1 request `201`, còn lại `409 BOOKING_CONFLICT` (`TC-05`).
-- Truy vết kiểm thử: `TC-01`..`TC-09`, `TC-11`..`TC-13`.
+- Chạy đồng thời 2+ request `POST /bookings` cùng slot chỉ 1 request `201`, còn lại `409 BOOKING_CONFLICT` (`TC-04`).
+- Truy vết kiểm thử: `TC-01`..`TC-08`, `TC-10`..`TC-12`.
 - 7 endpoints chạy đúng đặc tả.

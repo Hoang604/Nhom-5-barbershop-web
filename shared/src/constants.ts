@@ -40,9 +40,7 @@ export type SlotStatus = (typeof SLOT_STATUSES)[number];
 
 export const SLOT_UNAVAILABLE_REASONS = [
   "SHOP_CLOSED",
-  "HOLIDAY",
   "OUTSIDE_SCHEDULE",
-  "TIME_OFF",
   "BOOKED",
   "TOO_SOON",
   "OUT_OF_RANGE",

@@ -9,7 +9,7 @@ Hệ thống gồm **21 endpoint** (`/api/v1`):
 - **9 endpoint BE-1**: `shop/info`, `services`, `barbers`; quản trị `admin/services` (GET/POST/PATCH) và `admin/barbers` (GET/POST/PATCH).
 - **7 endpoint BE-2**: `availability`, `POST /bookings`, `bookings/guest/lookup`, `me/bookings`, `barber/bookings` (GET + PATCH status), `admin/bookings` (GET).
 - Giao diện gồm **9 nhóm màn hình**: `/`, `/services`, `/book`, `/my-bookings`, `/login` & `/register`, `/barber/bookings`, `/admin/bookings`, `/admin/services`, `/admin/barbers`.
-- Cấu hình quán, ngày nghỉ, lịch làm tuần/lịch nghỉ thợ và tài khoản `ADMIN` được seed cố định trong `server/src/db/seed.ts`; Admin quản lý gói dịch vụ và tài khoản Thợ, Thợ chỉ xem lịch được giao và cập nhật trạng thái thực hiện.
+- Cấu hình quán, lịch làm tuần của thợ và tài khoản `ADMIN` được seed cố định trong `server/src/db/seed.ts`; Admin quản lý gói dịch vụ và tài khoản Thợ, Thợ chỉ xem lịch được giao và cập nhật trạng thái thực hiện.
 
 ---
 
@@ -23,7 +23,7 @@ Toàn bộ đặc tả yêu cầu, sơ đồ phân tích thiết kế, lược �
 | [02. Phân tích & Thiết kế Hệ thống](./docs/02-design.md) | Kiến trúc Client–Server & phân tầng Backend, sơ đồ máy trạng thái (State), sơ đồ hoạt động (Activity), sơ đồ tuần tự (Sequence), Sitemap & luồng giao diện. |
 | [03. Thiết kế Cơ sở Dữ liệu](./docs/03-database.md) | Sơ đồ ERD, lược đồ vật lý & từ điển dữ liệu MySQL 8.4 (khớp [001_initial_schema.sql](./server/db/migrations/001_initial_schema.sql) và [002_sessions.sql](./server/db/migrations/002_sessions.sql)), cơ chế migration & khóa chống trùng lịch. |
 | [04. Đặc tả REST API](./docs/04-api.md) | Quy ước chuẩn `/api/v1`, cơ chế Auth/RBAC & xác thực kép Guest, danh mục **21 endpoint** và bảng mã lỗi nghiệp vụ. |
-| [05. Kế hoạch & Kịch bản Kiểm thử](./docs/05-testing.md) | Chiến lược kiểm thử (Unit, Integration, Concurrency, E2E) và **15 kịch bản Test Cases**. |
+| [05. Kế hoạch & Kịch bản Kiểm thử](./docs/05-testing.md) | Chiến lược kiểm thử (Unit, Integration, Concurrency, E2E) và **14 kịch bản Test Cases**. |
 | [Kế hoạch phân chia công việc](./docs/tasks/README.md) | Phân công 5 thành viên (Core/QA, BE-1, BE-2, FE-1, FE-2). |
 
 ---

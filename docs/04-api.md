@@ -34,7 +34,7 @@ Tài liệu này định nghĩa hợp đồng giao tiếp HTTP/JSON giữa **Cli
 }
 ```
 
-> **Dữ liệu seed**: `shop_config`, `shop_holidays`, `barber_weekly_schedules`, `barber_time_offs` và tài khoản `ADMIN` được seed cố định; các bảng cấu hình/lịch nghỉ có thể rỗng.
+> **Dữ liệu seed**: `shop_config`, `barber_weekly_schedules` và tài khoản `ADMIN` được seed cố định.
 
 ---
 
@@ -54,7 +54,7 @@ Tài liệu này định nghĩa hợp đồng giao tiếp HTTP/JSON giữa **Cli
 
 | Method | Endpoint | Quyền | Mô tả |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/shop/info` | Public | Lấy cấu hình quán (`openTime`, `closeTime`, `workDays`, `minAdvanceBookingMinutes`, `maxAdvanceBookingDays`) và ngày nghỉ sắp tới (`shop_holidays` seed). |
+| `GET` | `/api/v1/shop/info` | Public | Lấy cấu hình quán (`openTime`, `closeTime`, `workDays`, `minAdvanceBookingMinutes`, `maxAdvanceBookingDays`). |
 | `GET` | `/api/v1/services` | Public | Lấy danh sách gói dịch vụ đang mở (`is_active = true`). |
 | `GET` | `/api/v1/barbers` | Public | Lấy danh sách thợ đang hoạt động (`role = 'BARBER'`, `is_active = true`), không trả `password_hash`. |
 | `GET` | `/api/v1/availability` | Public | Tính và trả lưới khung giờ **AVAILABLE / UNAVAILABLE**. |
@@ -71,7 +71,6 @@ Tài liệu này định nghĩa hợp đồng giao tiếp HTTP/JSON giữa **Cli
     "serviceId": 1,
     "durationMinutes": 45,
     "isShopOpen": true,
-    "holidayReason": null,
     "slots": [
       { "startTime": "2026-12-20T08:00:00+07:00", "endTime": "2026-12-20T08:45:00+07:00", "status": "UNAVAILABLE", "reason": "OUTSIDE_SCHEDULE" },
       { "startTime": "2026-12-20T08:30:00+07:00", "endTime": "2026-12-20T09:15:00+07:00", "status": "AVAILABLE", "reason": null },
@@ -138,4 +137,4 @@ Tài liệu này định nghĩa hợp đồng giao tiếp HTTP/JSON giữa **Cli
 | `409` | `CUSTOMER_OVERLAP` | Khách hàng đã có lịch hẹn hoạt động khác chồng chéo thời gian |
 | `409` | `BOOKING_NOT_STARTED` | Thợ cố cập nhật trạng thái thực hiện trước thời điểm `start_time` |
 | `409` | `INVALID_STATUS_TRANSITION` | Chuyển trạng thái không hợp lệ theo máy trạng thái |
-| `422` | `SLOT_UNAVAILABLE` | Khung giờ yêu cầu vi phạm điều kiện mở cửa, cửa sổ đặt lịch, lịch cố định hoặc lịch nghỉ seed |
+| `422` | `SLOT_UNAVAILABLE` | Khung giờ yêu cầu vi phạm điều kiện mở cửa, cửa sổ đặt lịch hoặc lịch cố định |

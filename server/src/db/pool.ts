@@ -2,10 +2,6 @@ import mysql, { type Pool, type PoolConnection } from "mysql2/promise";
 import { SHOP_TIMEZONE_OFFSET } from "@barbershop/shared";
 import { config } from "../config.js";
 
-const MAX_TRANSACTION_RETRIES = 3;
-const MYSQL_DEADLOCK_ERRNO = 1213;
-const MYSQL_LOCK_WAIT_TIMEOUT_ERRNO = 1205;
-
 export type LockedBarber = {
   id: number;
   isActive: boolean;
@@ -29,39 +25,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function isRetryableLockError(error: unknown): boolean {
-  if (!isRecord(error)) {
-    return false;
-  }
-  const errno = error["errno"];
-  return errno === MYSQL_DEADLOCK_ERRNO || errno === MYSQL_LOCK_WAIT_TIMEOUT_ERRNO;
-}
-
 export async function withTransaction<T>(
   fn: (conn: PoolConnection) => Promise<T>,
 ): Promise<T> {
-  for (let attempt = 1; attempt <= MAX_TRANSACTION_RETRIES; attempt += 1) {
-    const conn = await pool.getConnection();
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const result = await fn(conn);
+    await conn.commit();
+    return result;
+  } catch (error: unknown) {
     try {
-      await conn.beginTransaction();
-      const result = await fn(conn);
-      await conn.commit();
-      return result;
-    } catch (error: unknown) {
-      try {
-        await conn.rollback();
-      } catch (rollbackError: unknown) {
-        console.error("Failed to rollback transaction:", rollbackError);
-      }
-      if (attempt < MAX_TRANSACTION_RETRIES && isRetryableLockError(error)) {
-        continue;
-      }
-      throw error;
-    } finally {
-      conn.release();
+      await conn.rollback();
+    } catch (rollbackError: unknown) {
+      console.error("Failed to rollback transaction:", rollbackError);
     }
+    throw error;
+  } finally {
+    conn.release();
   }
-  throw new Error("Transaction retry loop exhausted unexpectedly");
 }
 
 function parseLockedBarberRow(row: unknown): LockedBarber {
@@ -80,29 +62,25 @@ function parseLockedBarberRow(row: unknown): LockedBarber {
   return { id, isActive };
 }
 
-export async function lockBarbersForUpdate(
+export async function lockBarberForUpdate(
   conn: PoolConnection,
-  barberIds: readonly number[],
-): Promise<LockedBarber[]> {
-  const uniqueSortedIds = [...new Set(barberIds)].sort((a, b) => a - b);
-  if (uniqueSortedIds.length === 0) {
-    return [];
-  }
-  for (const id of uniqueSortedIds) {
-    if (!Number.isInteger(id) || id <= 0) {
-      throw new RangeError(`Invalid barberId for row lock: ${id}`);
-    }
+  barberId: number,
+): Promise<LockedBarber | null> {
+  if (!Number.isInteger(barberId) || barberId <= 0) {
+    throw new RangeError(`Invalid barberId for row lock: ${barberId}`);
   }
 
-  const placeholders = uniqueSortedIds.map(() => "?").join(", ");
   const [rows] = await conn.execute(
-    `SELECT id, is_active FROM users WHERE id IN (${placeholders}) AND role = 'BARBER' ORDER BY id ASC FOR UPDATE`,
-    uniqueSortedIds,
+    "SELECT id, is_active FROM users WHERE id = ? AND role = 'BARBER' LIMIT 1 FOR UPDATE",
+    [barberId],
   );
   if (!Array.isArray(rows)) {
-    throw new Error("Unexpected query result when locking barber rows");
+    throw new Error("Unexpected query result when locking barber row");
   }
-  return rows.map(parseLockedBarberRow);
+  if (rows.length === 0) {
+    return null;
+  }
+  return parseLockedBarberRow(rows[0]);
 }
 
 export async function closePool(): Promise<void> {
