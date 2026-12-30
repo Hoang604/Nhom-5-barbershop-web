@@ -16,7 +16,7 @@ import type { BookingService } from "./booking.service.js";
 export function createBookingController(bookingService: BookingService) {
   return {
     async getAvailability(req: Request, res: Response): Promise<void> {
-      const query = availabilityQuerySchema.parse(req.validatedQuery);
+      const query = availabilityQuerySchema.parse(req.query);
       const data = await bookingService.getAvailability(query);
       res.status(200).json({ data });
     },
@@ -41,7 +41,7 @@ export function createBookingController(bookingService: BookingService) {
           "Authentication required",
         );
       }
-      const query = listCustomerBookingsQuerySchema.parse(req.validatedQuery);
+      const query = listCustomerBookingsQuerySchema.parse(req.query);
       const data = await bookingService.listCustomerBookings(
         req.authUser.id,
         query,
@@ -57,7 +57,7 @@ export function createBookingController(bookingService: BookingService) {
           "Authentication required",
         );
       }
-      const query = listBarberBookingsQuerySchema.parse(req.validatedQuery);
+      const query = listBarberBookingsQuerySchema.parse(req.query);
       const data = await bookingService.listBarberBookings(
         req.authUser.id,
         query,
@@ -76,7 +76,7 @@ export function createBookingController(bookingService: BookingService) {
           "Authentication required",
         );
       }
-      const { id } = idParamSchema.parse(req.validatedParams);
+      const { id } = idParamSchema.parse(req.params);
       const body = barberUpdateBookingStatusBodySchema.parse(req.body);
       const data = await bookingService.updateBarberBookingStatus(
         req.authUser.id,
@@ -87,7 +87,7 @@ export function createBookingController(bookingService: BookingService) {
     },
 
     async listAdminBookings(req: Request, res: Response): Promise<void> {
-      const query = listAdminBookingsQuerySchema.parse(req.validatedQuery);
+      const query = listAdminBookingsQuerySchema.parse(req.query);
       const data = await bookingService.listAdminBookings(query);
       res.status(200).json({ data });
     },

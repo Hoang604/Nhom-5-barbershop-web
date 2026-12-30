@@ -10,6 +10,7 @@ import {
 } from "@barbershop/shared";
 
 const SHOP_OFFSET_MS = 7 * 60 * 60 * 1000;
+const SHOP_TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/;
 const MS_PER_MINUTE = 60_000;
 const MS_PER_DAY = 86_400_000;
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -75,8 +76,19 @@ export function addCalendarDays(date: string, days: number): string {
 }
 
 export function parseShopDateTimeToMs(date: string, time: string): number {
-  const normalizedTime = time.length === 5 ? `${time}:00` : time;
-  const ms = Date.parse(`${date}T${normalizedTime}${SHOP_TIMEZONE_OFFSET}`);
+  const match = SHOP_TIME_PATTERN.exec(time);
+  if (match === null) {
+    throw new RangeError(`Invalid shop time: "${time}"`);
+  }
+  const hour = match[1];
+  const minute = match[2];
+  if (hour === undefined || minute === undefined) {
+    throw new RangeError(`Invalid shop time: "${time}"`);
+  }
+  const second = match[3] ?? "00";
+  const ms = Date.parse(
+    `${date}T${hour}:${minute}:${second}${SHOP_TIMEZONE_OFFSET}`,
+  );
   if (Number.isNaN(ms)) {
     throw new RangeError(`Invalid shop datetime: "${date} ${time}"`);
   }
