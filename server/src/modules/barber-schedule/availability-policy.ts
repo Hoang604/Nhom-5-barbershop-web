@@ -13,6 +13,7 @@ import type {
 import { findShopConfig } from "../shop/shop.repository.js";
 
 const SHOP_OFFSET_MS = 7 * 60 * 60 * 1000;
+const SHOP_TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -29,8 +30,19 @@ function parseBooleanFlag(value: unknown, fieldName: string): boolean {
 }
 
 function parseShopDateTimeToMs(date: string, time: string): number {
-  const normalizedTime = time.length === 5 ? `${time}:00` : time;
-  const ms = Date.parse(`${date}T${normalizedTime}${SHOP_TIMEZONE_OFFSET}`);
+  const match = SHOP_TIME_PATTERN.exec(time);
+  if (match === null) {
+    throw new RangeError(`Invalid shop time: "${time}"`);
+  }
+  const hour = match[1];
+  const minute = match[2];
+  if (hour === undefined || minute === undefined) {
+    throw new RangeError(`Invalid shop time: "${time}"`);
+  }
+  const second = match[3] ?? "00";
+  const ms = Date.parse(
+    `${date}T${hour}:${minute}:${second}${SHOP_TIMEZONE_OFFSET}`,
+  );
   if (Number.isNaN(ms)) {
     throw new RangeError(`Invalid shop datetime: "${date} ${time}"`);
   }
